@@ -176,6 +176,10 @@ public class MainActivity extends Activity {
         return s.toString();
     }
 
+    private void appendToReport(String extra) {
+        if (report != null) report.setText(report.getText().toString() + extra);
+    }
+
     private void refreshReport() {
         report.setText(makeReport());
     }
@@ -200,8 +204,8 @@ public class MainActivity extends Activity {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception e) {
-            report.append("\n\nНе удалось открыть CVTE Source Picker: ")
-                    .append(e.getClass().getSimpleName()).append(": ").append(e.getMessage());
+            appendToReport("\n\nНе удалось открыть CVTE Source Picker: "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -209,8 +213,8 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(action));
         } catch (Exception e) {
-            report.append("\n\n").append(label).append(": экран недоступен (")
-                    .append(e.getClass().getSimpleName()).append(")");
+            appendToReport("\n\n" + label + ": экран недоступен ("
+                    + e.getClass().getSimpleName() + ")");
         }
     }
 
