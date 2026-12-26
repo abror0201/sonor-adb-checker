@@ -4,16 +4,18 @@
     <queries>
         <package android:name="com.abkushu.sonoradbchecker" />
         <package android:name="com.abkushu.sonoradbinspector" />
+        <package android:name="com.abkushu.sonorappcleaner" />
+        <package android:name="com.stark.store" />
     </queries>
 
     <application
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:label="SONOR App Cleaner"
+        android:label="SONOR App Cleaner 1.1"
         android:allowBackup="false"
         android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
-            android:label="SONOR App Cleaner"
+            android:label="SONOR App Cleaner 1.1"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
