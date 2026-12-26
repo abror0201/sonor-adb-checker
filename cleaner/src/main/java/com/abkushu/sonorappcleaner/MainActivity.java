@@ -1,11 +1,9 @@
-package com.abkushu.sonorappcleaner2;
+package com.abkushu.sonorappcleaner3;
 
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -16,234 +14,206 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private static final String CHECKER = "com.abkushu.sonoradbchecker";
     private static final String INSPECTOR = "com.abkushu.sonoradbinspector";
-    private static final String OLD_CLEANER = "com.abkushu.sonorappcleaner";
-    private static final String THIS_CLEANER = "com.abkushu.sonorappcleaner2";
+    private static final String CLEANER_10 = "com.abkushu.sonorappcleaner";
+    private static final String CLEANER_11 = "com.abkushu.sonorappcleaner2";
+    private static final String CLEANER_12 = "com.abkushu.sonorappcleaner3";
+
     private static final String CVTE_STORE = "com.stark.store";
-    private static final String CVTE_APP_GRID = "com.stark.store.ui.select.AppSelectActivity";
+    private static final String CVTE_GRID = "com.stark.store.ui.select.AppSelectActivity";
 
     private TextView status;
     private TextView message;
-    private TextView diagnostics;
+    private TextView logView;
     private Button removeButton;
+    private final StringBuilder logText = new StringBuilder();
 
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private boolean isInstalled(String packageName) {
+    private void log(String value) {
+        logText.append(value).append('\n');
+        if (logText.length() > 5000) logText.delete(0, logText.length() - 3500);
+        if (logView != null) logView.setText(logText.toString());
+        if (message != null) message.setText(value);
+    }
+
+    private boolean installed(String pkg) {
         try {
-            getPackageManager().getPackageInfo(packageName, 0);
+            getPackageManager().getPackageInfo(pkg, 0);
             return true;
-        } catch (Exception e) {
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        } catch (Throwable e) {
+            log("Проверка пакета " + pkg + " не удалась: " + e);
             return false;
         }
     }
 
-    private String state(String packageName) {
-        return isInstalled(packageName) ? "УСТАНОВЛЕНО" : "не установлено";
+    private String state(String pkg) {
+        return installed(pkg) ? "УСТАНОВЛЕНО" : "не найдено";
     }
 
     private String nextPackage() {
-        if (isInstalled(CHECKER)) return CHECKER;
-        if (isInstalled(INSPECTOR)) return INSPECTOR;
-        if (isInstalled(OLD_CLEANER)) return OLD_CLEANER;
-        if (isInstalled(THIS_CLEANER)) return THIS_CLEANER;
+        if (installed(CHECKER)) return CHECKER;
+        if (installed(INSPECTOR)) return INSPECTOR;
+        if (installed(CLEANER_10)) return CLEANER_10;
+        if (installed(CLEANER_11)) return CLEANER_11;
+        if (installed(CLEANER_12)) return CLEANER_12;
         return null;
     }
 
-    private String packageLabel(String packageName) {
-        if (CHECKER.equals(packageName)) return "SONOR ADB Checker";
-        if (INSPECTOR.equals(packageName)) return "SONOR ADB Inspector";
-        if (OLD_CLEANER.equals(packageName)) return "SONOR App Cleaner 1.0";
-        if (THIS_CLEANER.equals(packageName)) return "SONOR App Cleaner 1.1 — последнее приложение";
-        return packageName;
+    private String label(String pkg) {
+        if (CHECKER.equals(pkg)) return "SONOR ADB Checker";
+        if (INSPECTOR.equals(pkg)) return "SONOR ADB Inspector";
+        if (CLEANER_10.equals(pkg)) return "SONOR App Cleaner 1.0";
+        if (CLEANER_11.equals(pkg)) return "SONOR App Cleaner 1.1";
+        if (CLEANER_12.equals(pkg)) return "SONOR App Cleaner 1.2 (самый новый)";
+        return pkg;
     }
 
-    private void log(String text) {
-        if (message != null) message.setText(text);
-        if (diagnostics != null) {
-            diagnostics.setText(diagnostics.getText().toString() + "\n" + text);
-        }
-    }
+    private void refreshStatus() {
+        try {
+            String report =
+                "УСТАНОВЛЕННЫЕ ПРИЛОЖЕНИЯ\n\n"
+                + "Checker: " + state(CHECKER) + "\n"
+                + "Inspector: " + state(INSPECTOR) + "\n"
+                + "Cleaner 1.0: " + state(CLEANER_10) + "\n"
+                + "Cleaner 1.1: " + state(CLEANER_11) + "\n"
+                + "Cleaner 1.2: " + state(CLEANER_12) + "\n\n"
+                + "CVTE Store: " + state(CVTE_STORE) + " (НЕ УДАЛЯТЬ)";
+            status.setText(report);
 
-    private void refresh() {
-        if (status != null) {
-            status.setText(
-                    "СОСТОЯНИЕ ПРИЛОЖЕНИЙ\n\n"
-                    + "1. SONOR ADB Checker\n" + state(CHECKER) + "\n\n"
-                    + "2. SONOR ADB Inspector\n" + state(INSPECTOR) + "\n\n"
-                    + "3. SONOR App Cleaner 1.0\n" + state(OLD_CLEANER) + "\n\n"
-                    + "4. SONOR App Cleaner 1.1 (это приложение)\n" + state(THIS_CLEANER) + "\n\n"
-                    + "CVTE Store (не удалять): " + state(CVTE_STORE)
-            );
-        }
-
-        String next = nextPackage();
-        if (next == null) {
-            if (message != null) message.setText("Все наши приложения удалены.");
-            if (removeButton != null) {
+            String next = nextPackage();
+            if (next == null) {
+                message.setText("Все наши приложения удалены.");
                 removeButton.setEnabled(false);
                 removeButton.setText("ГОТОВО");
-            }
-        } else {
-            if (message != null) message.setText("Следующее по очереди: " + packageLabel(next));
-            if (removeButton != null) {
+            } else {
+                message.setText("Следующее: " + label(next));
                 removeButton.setEnabled(true);
-                removeButton.setText("ПОПРОБОВАТЬ УДАЛИТЬ СЛЕДУЮЩЕЕ");
+                removeButton.setText("ОТКРЫТЬ УДАЛЕНИЕ СЛЕДУЮЩЕГО");
             }
+        } catch (Throwable e) {
+            log("Ошибка обновления статуса: " + e.getClass().getName() + ": " + e.getMessage());
         }
     }
 
-    private void openCvteAppsGrid() {
+    private void openCvteGrid() {
         try {
             Intent intent = new Intent(Intent.ACTION_MAIN);
-            intent.setComponent(new ComponentName(CVTE_STORE, CVTE_APP_GRID));
+            intent.setComponent(new ComponentName(CVTE_STORE, CVTE_GRID));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
-            log("Запущен штатный список приложений CVTE. Ищи наши SONOR-приложения там и используй штатное удаление. Вернись сюда и нажми «Обновить статус».");
-        } catch (Exception e) {
-            log("Не удалось открыть штатную сетку CVTE Apps: "
-                    + e.getClass().getSimpleName() + ": " + e.getMessage());
+            log("Открылся родной список приложений CVTE. Найди SONOR-приложение и выбери штатное удаление. Не удаляй com.stark.store.");
+        } catch (Throwable e) {
+            log("Не удалось открыть CVTE Apps: " + e.getClass().getName() + ": " + e.getMessage());
         }
     }
 
-    private boolean launchUninstallAction(String action, String packageName) {
+    private void onRemoveNext() {
         try {
-            Intent intent = new Intent(action);
-            intent.setData(Uri.parse("package:" + packageName));
-            intent.putExtra(Intent.EXTRA_RETURN_RESULT, true);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-            ResolveInfo resolver = getPackageManager().resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY);
-            if (resolver == null) {
-                log("Нет системного обработчика " + action + ". Переключаюсь на штатную сетку CVTE Apps.");
-                return false;
+            String pkg = nextPackage();
+            if (pkg == null) {
+                refreshStatus();
+                return;
             }
-
-            startActivityForResult(intent, 100);
-            log("Отправлен запрос " + action + " для " + packageLabel(packageName)
-                    + ". Проверь, появилось ли системное окно удаления.");
-            return true;
-        } catch (Exception e) {
-            log("Вызов " + action + " завершился ошибкой: "
-                    + e.getClass().getSimpleName() + ": " + e.getMessage());
-            return false;
+            log("Очередь удаления: " + label(pkg) + ". На этой прошивке открываю список приложений CVTE вместо проблемного системного диалога.");
+            openCvteGrid();
+        } catch (Throwable e) {
+            log("Ошибка кнопки удаления: " + e.getClass().getName() + ": " + e.getMessage());
         }
     }
 
-    private void requestUninstallNext() {
-        String packageName = nextPackage();
-        if (packageName == null) {
-            refresh();
-            return;
-        }
-
-        log("Нажата кнопка удаления: " + packageLabel(packageName));
-        if (launchUninstallAction(Intent.ACTION_UNINSTALL_PACKAGE, packageName)) return;
-        if (launchUninstallAction(Intent.ACTION_DELETE, packageName)) return;
-
-        log("Универсальный экран удаления недоступен на этой прошивке. Открываю Apps grid CVTE.");
-        openCvteAppsGrid();
-    }
-
-    private void addButton(LinearLayout parent, String text, View.OnClickListener listener) {
+    private void addButton(LinearLayout parent, String title, View.OnClickListener action) {
         Button b = new Button(this);
-        b.setText(text);
+        b.setText(title);
         b.setAllCaps(false);
-        b.setTextSize(17);
-        b.setMinHeight(dp(54));
-        b.setOnClickListener(listener);
+        b.setTextSize(16);
+        b.setMinHeight(dp(52));
+        b.setOnClickListener(action);
         parent.addView(b, new LinearLayout.LayoutParams(-1, -2));
     }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            int pad = dp(16);
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(pad, pad, pad, pad);
+            root.setBackgroundColor(0xFF101820);
 
-        int padding = dp(18);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(padding, padding, padding, padding);
-        root.setBackgroundColor(0xFF101820);
+            TextView title = new TextView(this);
+            title.setText("SONOR APP CLEANER 1.2");
+            title.setTextSize(23);
+            title.setTextColor(0xFFFFFFFF);
+            root.addView(title);
 
-        TextView title = new TextView(this);
-        title.setText("SONOR APP CLEANER 1.1");
-        title.setTextSize(24);
-        title.setTextColor(0xFFFFFFFF);
-        root.addView(title);
+            TextView info = new TextView(this);
+            info.setText("Упрощённая версия без автоматического вызова системного удаления. Кнопка открывает родной список приложений CVTE.");
+            info.setTextSize(14);
+            info.setTextColor(0xFFFFD166);
+            info.setPadding(0, dp(8), 0, dp(8));
+            root.addView(info);
 
-        TextView warning = new TextView(this);
-        warning.setText("Удаляет только наши пакеты. На прошивке CVTE стандартное удаление может не работать — поэтому добавлен запуск родной сетки Apps. Самый новый Cleaner идёт последним.");
-        warning.setTextSize(15);
-        warning.setTextColor(0xFFFFD166);
-        warning.setPadding(0, dp(8), 0, dp(10));
-        root.addView(warning);
+            ScrollView scroll = new ScrollView(this);
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
+            status = new TextView(this);
+            status.setTextSize(16);
+            status.setTextColor(0xFFFFFFFF);
+            status.setTextIsSelectable(true);
+            content.addView(status);
 
-        status = new TextView(this);
-        status.setTextSize(17);
-        status.setTextColor(0xFFFFFFFF);
-        status.setTextIsSelectable(true);
-        content.addView(status);
+            message = new TextView(this);
+            message.setTextSize(16);
+            message.setTextColor(0xFF80D8FF);
+            message.setPadding(0, dp(12), 0, dp(8));
+            content.addView(message);
 
-        message = new TextView(this);
-        message.setTextSize(17);
-        message.setTextColor(0xFF80D8FF);
-        message.setPadding(0, dp(12), 0, dp(8));
-        content.addView(message);
+            logView = new TextView(this);
+            logView.setTextSize(13);
+            logView.setTextColor(0xFFB9CAD8);
+            content.addView(logView);
 
-        diagnostics = new TextView(this);
-        diagnostics.setTextSize(13);
-        diagnostics.setTextColor(0xFFB9CAD8);
-        diagnostics.setText("Журнал действий появится здесь.");
-        diagnostics.setPadding(0, dp(8), 0, dp(8));
-        content.addView(diagnostics);
+            scroll.addView(content);
+            root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        scroll.addView(content);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+            removeButton = new Button(this);
+            removeButton.setAllCaps(false);
+            removeButton.setTextSize(16);
+            removeButton.setMinHeight(dp(54));
+            removeButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { onRemoveNext(); }
+            });
+            root.addView(removeButton);
 
-        removeButton = new Button(this);
-        removeButton.setAllCaps(false);
-        removeButton.setTextSize(17);
-        removeButton.setMinHeight(dp(56));
-        removeButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                requestUninstallNext();
-            }
-        });
-        root.addView(removeButton);
+            addButton(root, "ОТКРЫТЬ СПИСОК APPS CVTE", new View.OnClickListener() {
+                @Override public void onClick(View v) { openCvteGrid(); }
+            });
+            addButton(root, "ОБНОВИТЬ СТАТУС", new View.OnClickListener() {
+                @Override public void onClick(View v) { refreshStatus(); }
+            });
 
-        addButton(root, "ОТКРЫТЬ РОДНОЙ СПИСОК APPS CVTE", new View.OnClickListener() {
-            @Override public void onClick(View view) { openCvteAppsGrid(); }
-        });
-        addButton(root, "ОБНОВИТЬ СТАТУС", new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                refresh();
-                log("Статус пакетов обновлён.");
-            }
-        });
-
-        setContentView(root);
-        refresh();
+            setContentView(root);
+            log("Приложение запущено. Cleaner 1.2.");
+            refreshStatus();
+        } catch (Throwable e) {
+            android.widget.TextView error = new TextView(this);
+            error.setText("SONOR App Cleaner не смог запуститься:\n"
+                    + e.getClass().getName() + "\n" + e.getMessage());
+            error.setTextSize(18);
+            error.setPadding(dp(16), dp(16), dp(16), dp(16));
+            setContentView(error);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refresh();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        refresh();
-        if (resultCode == RESULT_OK) {
-            log("Системный экран вернул RESULT_OK. Проверяю фактический статус пакета.");
-        } else {
-            log("Экран удаления закрыт или отменён. Нажми «Обновить статус», чтобы проверить результат.");
-        }
+        if (status != null) refreshStatus();
     }
 }
