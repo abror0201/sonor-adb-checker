@@ -1,14 +1,14 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.abkushu.sonorappcleaner'
+    namespace 'com.abkushu.sonorappcleaner2'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.abkushu.sonorappcleaner'
+        applicationId 'com.abkushu.sonorappcleaner2'
         minSdk 23
         targetSdk 28
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 }
