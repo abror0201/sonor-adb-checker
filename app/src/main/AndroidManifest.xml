@@ -1,11 +1,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.cvte.settings" />
+        <package android:name="com.cvte.tv.setting" />
+        <package android:name="com.cvte.tv.globalui" />
+        <package android:name="com.cvte.fac.menu" />
+        <package android:name="com.cvte.tv.launcher.space" />
+    </queries>
+
     <application
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="SONOR ADB Checker"
-        android:allowBackup="false">
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:label="SONOR ADB Inspector"
+        android:allowBackup="false"
+        android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
-            android:label="SONOR ADB Checker"
+            android:label="SONOR ADB Inspector"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
